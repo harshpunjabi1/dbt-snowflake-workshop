@@ -1,0 +1,52 @@
+name: analytics
+version: '1.0.0'
+config-version: 2
+profile: analytics
+
+model-paths: ['models']
+test-paths: ['tests']
+macro-paths: ['macros']
+snapshot-paths: ['snapshots']
+clean-targets: ['target', 'dbt_packages']
+
+vars:
+  # Snowflake's built-in sample data. Switch to TPCH_SF10 in Lab 7 to see real cost differences.
+  tpch_schema: TPCH_SF1
+  # Days of late-arriving data the incremental fact reprocesses on every run (Lab 2, Lab 7).
+  lookback_days: 3
+
+models:
+  analytics:
+    # Push model and column descriptions into Snowflake comments.
+    # BI tools and AI agents read these (Lab 8).
+    +persist_docs:
+      relation: true
+      columns: true
+
+    staging:
+      +materialized: view
+      +schema: staging
+
+    intermediate:
+      +materialized: ephemeral
+
+    marts:
+      +materialized: table
+      +schema: marts
+      +grants:
+        # Role that BI tools use to read marts (created in setup/01_admin_setup.sql).
+        select: ["{{ env_var('DBT_REPORTER_ROLE', 'QUICKLABS_REPORTER') }}"]
+
+    semantic:
+      +schema: semantic
+
+snapshots:
+  analytics:
+    # Snapshots hold history you cannot rebuild, so they are permanent tables, never transient.
+    +transient: false
+    +schema: snapshots
+
+data_tests:
+  analytics:
+    +store_failures: true
+    +schema: test_failures

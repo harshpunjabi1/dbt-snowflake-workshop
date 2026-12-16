@@ -1,0 +1,8 @@
+snapshots:
+  - name: customers_snapshot
+    description: SCD Type 2 history of customers. Permanent table; never rebuilt.
+    relation: ref('stg_tpch__customers')
+    config:
+      unique_key: customer_id
+      strategy: check
+      check_cols: ['customer_name', 'market_segment', 'nation_id']

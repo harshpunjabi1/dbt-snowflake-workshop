@@ -1,0 +1,4 @@
+dbt-core==1.12.8
+dbt-snowflake==1.12.6
+sqlfluff==4.6.0
+pre-commit==4.5.1

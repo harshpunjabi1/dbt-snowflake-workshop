@@ -1,0 +1,24 @@
+sources:
+  - name: tpch
+    description: >
+      TPC-H benchmark data from Snowflake's shared SNOWFLAKE_SAMPLE_DATA database.
+      Read-only. Only staging models may select from these tables.
+    database: SNOWFLAKE_SAMPLE_DATA
+    schema: "{{ var('tpch_schema') }}"
+    tables:
+      - name: orders
+        description: One row per customer order.
+        columns:
+          - name: o_orderkey
+            data_tests: [unique, not_null]
+      - name: lineitem
+        description: One row per line on an order.
+      - name: customer
+        description: One row per customer.
+        columns:
+          - name: c_custkey
+            data_tests: [unique, not_null]
+      - name: nation
+        description: One row per nation.
+      - name: region
+        description: One row per region.

@@ -1,0 +1,126 @@
+models:
+  - name: fct_order_lines
+    description: >
+      Grain: one row per order line. Net amounts are after discount, in USD.
+      Incremental on shipped_date with a lookback window (var lookback_days).
+    config:
+      group: sales
+      access: public
+    columns:
+      - name: order_line_key
+        description: Surrogate key built from order_id and line_number.
+        data_tests: [unique, not_null]
+      - name: order_id
+        description: Order this line belongs to.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+      - name: customer_id
+        description: Customer who placed the order.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: net_amount_usd
+        description: Gross amount after discount, before tax, in USD.
+      - name: is_returned
+        description: True when the line was returned (TPC-H return flag R).
+
+  - name: fct_orders
+    description: >
+      Grain: one row per order. Revenue is the sum of the order's lines.
+      Use net_amount_usd for revenue questions.
+    config:
+      group: sales
+      access: public
+    columns:
+      - name: order_id
+        data_type: number(38, 0)
+        description: Primary key.
+        constraints:
+          - type: not_null
+          - type: primary_key
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_type: number(38, 0)
+        description: Foreign key to dim_customers.
+        constraints:
+          - type: not_null
+      - name: ordered_date
+        data_type: date
+        description: Date the order was placed.
+      - name: order_status_code
+        data_type: varchar
+        description: F (fulfilled), O (open) or P (partial).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['F', 'O', 'P']
+              config:
+                severity: warn
+      - name: order_priority
+        data_type: varchar
+        description: TPC-H order priority.
+      - name: line_count
+        data_type: number(38, 0)
+        description: Number of lines on the order.
+      - name: net_amount_usd
+        data_type: number(14, 2)
+        description: Revenue after discount, before tax, in USD.
+      - name: net_amount_with_tax_usd
+        data_type: number(14, 2)
+        description: Revenue after discount, including tax, in USD.
+
+  - name: dim_customers
+    description: "Grain: one row per customer, with nation and region."
+    config:
+      group: sales
+      access: public
+    columns:
+      - name: customer_id
+        data_type: number(38, 0)
+        description: Primary key.
+        constraints:
+          - type: not_null
+          - type: primary_key
+        data_tests: [unique, not_null]
+      - name: customer_name
+        data_type: varchar
+        description: Customer's name. Personal data; agents see it only through masked views.
+      - name: market_segment
+        data_type: varchar
+        description: Customer's market segment, e.g. AUTOMOBILE, BUILDING.
+      - name: nation_name
+        data_type: varchar
+        description: Customer's nation, e.g. CANADA, GERMANY.
+      - name: region_name
+        data_type: varchar
+        description: AFRICA, AMERICA, ASIA, EUROPE or MIDDLE EAST.
+      - name: account_balance_usd
+        data_type: number(12, 2)
+        description: Customer's account balance in USD. Can be negative.
+
+unit_tests:
+  - name: test_fct_order_lines_net_amount
+    description: Net amount applies the discount before tax; returns are flagged.
+    model: fct_order_lines
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_tpch__lineitem')
+        rows:
+          - {order_id: 1, line_number: 1, gross_amount_usd: 100.00, discount_rate: 0.10, tax_rate: 0.05, return_flag: 'N'}
+          - {order_id: 1, line_number: 2, gross_amount_usd: 50.00, discount_rate: 0.00, tax_rate: 0.00, return_flag: 'R'}
+      - input: ref('stg_tpch__orders')
+        rows:
+          - {order_id: 1, customer_id: 7, ordered_date: '1995-01-01'}
+    expect:
+      rows:
+        - {order_id: 1, line_number: 1, net_amount_usd: 90.00, net_amount_with_tax_usd: 94.50, is_returned: false}
+        - {order_id: 1, line_number: 2, net_amount_usd: 50.00, net_amount_with_tax_usd: 50.00, is_returned: true}

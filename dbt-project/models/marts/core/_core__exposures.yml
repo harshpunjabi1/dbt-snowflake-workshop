@@ -1,0 +1,29 @@
+groups:
+  - name: sales
+    owner:
+      name: Sales Analytics
+      email: sales-analytics@example.com
+
+exposures:
+  - name: revenue_dashboard
+    label: Revenue Dashboard
+    type: dashboard
+    maturity: high
+    description: Weekly revenue by region and segment, used by the sales leadership team.
+    owner:
+      name: Sales Analytics
+      email: sales-analytics@example.com
+    depends_on:
+      - ref('fct_orders')
+      - ref('dim_customers')
+
+  - name: revenue_agent
+    label: Revenue AI Agent (Claude via Snowflake MCP)
+    type: application
+    maturity: medium
+    description: Claude answering revenue questions through the sv_revenue semantic view (Lab 9).
+    owner:
+      name: Sales Analytics
+      email: sales-analytics@example.com
+    depends_on:
+      - ref('sv_revenue')

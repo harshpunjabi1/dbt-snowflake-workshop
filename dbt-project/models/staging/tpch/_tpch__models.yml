@@ -1,0 +1,35 @@
+models:
+  - name: stg_tpch__orders
+    description: One row per order. Renamed and typed from TPC-H orders.
+    columns:
+      - name: order_id
+        description: Natural key of the order.
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests: [not_null]
+
+  - name: stg_tpch__lineitem
+    description: One row per order line. Renamed and typed from TPC-H lineitem.
+    columns:
+      - name: order_id
+        data_tests: [not_null]
+      - name: line_number
+        data_tests: [not_null]
+
+  - name: stg_tpch__customers
+    description: One row per customer.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+  - name: stg_tpch__nations
+    description: One row per nation.
+    columns:
+      - name: nation_id
+        data_tests: [unique, not_null]
+
+  - name: stg_tpch__regions
+    description: One row per region.
+    columns:
+      - name: region_id
+        data_tests: [unique, not_null]

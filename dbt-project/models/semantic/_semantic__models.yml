@@ -1,0 +1,9 @@
+models:
+  - name: sv_revenue
+    description: >
+      Snowflake semantic view over fct_orders and dim_customers. The only object
+      the AI agent role can read (Lab 9). Change it through a pull request like
+      any other model; CI reruns the evaluation tests in tests/evals.
+    config:
+      group: sales
+      access: public
